@@ -19,7 +19,7 @@ function Layout({ user, org, onLogout }) {
     const token = localStorage.getItem('accessToken');
     if (!token) return;
 
-    const socket = io('http://localhost:5000', { auth: { token } });
+    const socket = io({ auth: { token } });
     socket.on('notification', (data) => {
       setAlerts((prev) => [data, ...prev].slice(0, 5));
     });
@@ -48,5 +48,4 @@ function Layout({ user, org, onLogout }) {
     </div>
   );
 }
-
 export default Layout;

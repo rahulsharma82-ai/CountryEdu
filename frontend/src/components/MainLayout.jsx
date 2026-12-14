@@ -19,7 +19,7 @@ function MainLayout({ user, org, onLogout }) {
     const token = localStorage.getItem('accessToken');
     if (!token) return;
 
-    const socket = io('http://localhost:5000', {
+    const socket = io({
       auth: { token: token }
     });
 

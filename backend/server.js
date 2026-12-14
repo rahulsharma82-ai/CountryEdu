@@ -2,6 +2,8 @@ require("dotenv").config();
 
 const express = require("express");
 const http = require("http");
+const path = require("path");
+const fs = require("fs");
 const cors = require("cors");
 const helmet = require("helmet");
 const jwt = require("jsonwebtoken");
@@ -27,13 +29,18 @@ const sessionRoutes = require("./routes/sessions");
 const auditRoutes = require("./routes/audit");
 
 const app = express();
+app.set("trust proxy", 1);
 const server = http.createServer(app);
+
+const clientOrigin = (
+  process.env.CLIENT_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  "http://localhost:5173"
+).replace(/\/$/, "");
 
 const io = new Server(server, {
   cors: {
-    origin:
-      process.env.CLIENT_URL ||
-      "http://localhost:5173",
+    origin: clientOrigin,
     methods: ["GET", "POST"],
   },
 });
@@ -97,13 +104,15 @@ io.on("connection", (socket) => {
   socket.join(room);
 });
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
 
 app.use(
   cors({
-    origin:
-      process.env.CLIENT_URL ||
-      "http://localhost:5173",
+    origin: clientOrigin,
     credentials: true,
   })
 );
@@ -151,6 +160,26 @@ app.use(
 );
 
 app.use("/api/audit", auditRoutes);
+
+const frontendDist = path.join(
+  __dirname,
+  "..",
+  "frontend",
+  "dist"
+);
+
+if (fs.existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
+
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api")) {
+      return next();
+    }
+    res.sendFile(
+      path.join(frontendDist, "index.html")
+    );
+  });
+}
 
 app.use(
   (err, req, res, next) => {
